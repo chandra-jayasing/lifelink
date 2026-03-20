@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Login - LifeLink</title>
+  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+</head>
+<body class="login-body">
+
+  <div class="login-wrapper">
+    <div class="login-card">
+
+      <div class="brand">
+        <h1>LifeLink</h1>
+        <p>Blood Bank Management System</p>
+      </div>
+
+      <form>
+
+        <div class="input-group">
+          <label>Username / Email Address</label>
+          <input type="text" id="email" placeholder="Enter your email or hospital username" required>
+        </div>
+
+        <div class="input-group password-group">
+          <label>Password</label>
+          <input type="password" id="password" placeholder="Enter your password" required>
+          <span class="toggle-password" onclick="togglePassword()">👁</span>
+        </div>
+
+        <div class="login-options">
+          <div class="remember">
+            <input type="checkbox"> <span>Remember me</span>
+          </div>
+          <a href="#" class="forgot-link">Forgot Password?</a>
+        </div>
+
+        <button type="submit" class="login-btn">Secure Login</button>
+
+      </form>
+
+      <p class="register-link">
+        Don’t have an account?
+        <a href="register.html">Register as user</a>
+      </p>
+
+  </div>
+
+  <!-- ROLE SELECTION MODAL -->
+  <div class="modal-overlay" id="roleModal" style="display:none;">
+    <div class="modal-content login-card" style="text-align: center; padding: 40px; margin: auto; max-width: 400px; position:relative;">
+      <h2 style="color: #ff4d4d; margin-bottom: 15px;">Welcome Back!</h2>
+      <p style="color: #ccc; margin-bottom: 25px; font-size: 14px;">You are registered as both a regular User and a Blood Donor. How would you like to proceed?</p>
+      
+      <div style="display: flex; gap: 15px; justify-content: center;">
+        <button onclick="window.location.href='instruction.html'" style="flex:1; padding:12px; border-radius:8px; border:none; background:linear-gradient(45deg, #e63946, #b71c1c); color:white; font-weight:600; cursor:pointer; box-shadow:0 8px 20px rgba(255,0,0,0.3); transition:0.3s;">
+          Donate Blood (Donor)
+        </button>
+        <button onclick="window.location.href='dashboard.html'" style="flex:1; padding:12px; border-radius:8px; border:none; background:rgba(255,255,255,0.1); color:white; font-weight:600; cursor:pointer; border: 1px solid rgba(255,255,255,0.2); transition:0.3s;">
+          Request Blood (User)
+        </button>
+      </div>
+    </div>
+  </div>
+
+<script>
+
+function togglePassword() {
+  const password = document.getElementById("password");
+  password.type = password.type === "password" ? "text" : "password";
+}
+
+document.querySelector("form").addEventListener("submit", async function(e){
+
+e.preventDefault();
+
+const email = document.getElementById('email').value.toLowerCase().trim();
+const password = document.getElementById("password").value;
+
+const res = await fetch("/login",{
+method:"POST",
+headers:{
+"Content-Type":"application/json"
+},
+body: JSON.stringify({
+email: email,
+password: password
+})
+});
+
+const data = await res.json();
+
+if(res.ok){
+
+// Save login token and name
+localStorage.setItem("token", data.token);
+localStorage.setItem("hospitalName", data.name); // Used by hospital-dashboard
+
+// Route based on role
+if (data.role === 'admin') {
+  window.location.href = "admin.html";
+} else if (data.role === 'hospital') {
+  window.location.href = "hospital-dashboard.html";
+} else if (data.role === 'both') {
+  // Show dual-role popup modal
+  document.getElementById("roleModal").style.display = "flex";
+} else if (data.role === 'donor') {
+  window.location.href = "instruction.html";
+} else {
+  // Fallback to User
+  window.location.href = "dashboard.html";
+}
+
+}else{
+
+alert(data.message);
+
+}
+
+});
+
+</script>
+
+</body>
+</html>

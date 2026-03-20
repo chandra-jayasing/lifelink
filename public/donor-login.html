@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Donor Login - LifeLink</title>
+<link rel="stylesheet" href="style.css">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+</head>
+
+<body class="login-body">
+
+<div class="login-wrapper">
+
+<div class="login-card">
+
+<div class="brand">
+<h1>LifeLink</h1>
+<p>Donor Login</p>
+</div>
+
+<form id="donorLogin">
+
+<div class="input-group">
+<label>Email Address</label>
+<input type="email" id="email" placeholder="Enter your email" required>
+</div>
+
+<div class="input-group password-group">
+<label>Password</label>
+<input type="password" id="password" placeholder="Enter your password" required>
+</div>
+
+<button type="submit" class="login-btn">
+Login as Donor
+</button>
+
+</form>
+
+<p class="register-link">
+Don't have an account?
+<a href="donor-register.html">Register as Donor</a>
+</p>
+
+</div>
+</div>
+
+<script>
+
+document.getElementById("donorLogin").addEventListener("submit",async function(e){
+
+e.preventDefault();
+
+const email=document.getElementById("email").value;
+const password=document.getElementById("password").value;
+
+const res=await fetch("/login",{
+method:"POST",
+headers:{
+"Content-Type":"application/json"
+},
+body:JSON.stringify({
+email:email,
+password:password
+})
+});
+
+const data=await res.json();
+
+if(res.ok){
+
+localStorage.setItem("token",data.token);
+
+window.location.href="dashboard-donor.html";
+
+}else{
+
+alert(data.message);
+
+}
+
+});
+
+</script>
+
+</body>
+</html>

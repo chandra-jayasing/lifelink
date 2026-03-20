@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Hospital Details - LifeLink</title>
+<link rel="stylesheet" href="style.css">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+<style>
+.detail-container { max-width: 1000px; margin: 40px auto; background: rgba(20, 20, 20, 0.9); padding: 40px; border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.5); backdrop-filter: blur(10px); }
+.header-split { display: flex; gap: 40px; margin-bottom: 40px; align-items: stretch; }
+.header-split img { width: 350px; height: 250px; object-fit: cover; border-radius: 15px; border: 2px solid #ff4d4d; }
+.info-col { flex: 1; display:flex; flex-direction:column; justify-content: center; }
+.info-col h1 { color: #ff4d4d; font-size: 36px; margin-bottom: 10px; }
+.meta { display: flex; gap: 15px; color: #aaa; margin-bottom: 20px; font-size: 14px; }
+.rating-pill { background: rgba(255,215,0,0.1); color: #ffd700; padding: 4px 10px; border-radius: 4px; font-weight: bold; }
+.summary-text { color: #ddd; font-size: 15px; line-height: 1.6; }
+
+.stock-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 20px; }
+.stock-card { background: rgba(255,255,255,0.05); padding: 20px; border-radius: 12px; text-align: center; border: 1px solid rgba(255,255,255,0.1); }
+.stock-card h3 { color: #ff4d4d; font-size: 32px; margin-bottom: 5px; }
+.stock-card p { color: #ccc; font-size: 14px; }
+
+.book-section { margin-top: 40px; background: rgba(255,77,77,0.1); padding: 30px; border-radius: 15px; border: 1px dashed rgba(255,77,77,0.3); }
+.book-section h2 { color: white; margin-bottom: 20px; }
+.book-form { display: flex; gap: 15px; align-items:flex-end; }
+.book-form div { flex: 1; display: flex; flex-direction: column; }
+.book-form label { color: #ccc; margin-bottom: 8px; font-size: 13px; }
+.book-form input, .book-form select { padding: 12px; border-radius: 8px; border: none; background: rgba(0,0,0,0.5); color: white; outline: none; }
+.book-form select option { background: #111; }
+.book-form input:focus, .book-form select:focus { border: 1px solid #ff4d4d; }
+.book-btn { background: linear-gradient(45deg, #e63946, #b71c1c); color: white; padding: 12px 30px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.3s; height: 42px; }
+.book-btn:hover { transform: translateY(-3px); box-shadow: 0 5px 15px rgba(255,0,0,0.4); }
+
+@media(max-width: 768px) {
+  .header-split { flex-direction: column; }
+  .header-split img { width: 100%; height: auto; }
+  .book-form { flex-direction: column; }
+  .book-btn { width: 100%; height: auto; }
+}
+</style>
+</head>
+<body class="dashboard-body">
+
+<nav class="navbar">
+<div class="logo">❤️ LifeLink</div>
+<div class="nav-links">
+<a href="hospitals.html">Back to Directory</a>
+</div>
+</nav>
+
+<div class="detail-container" id="appRoot">
+    <p style="text-align:center; color:#ccc;">Loading hospital information...</p>
+</div>
+
+<script>
+const params = new URLSearchParams(window.location.search);
+const queryName = params.get("name");
+
+if (!queryName) {
+    window.location.href = "hospitals.html";
+}
+
+let loadedHospital = null;
+let currentInventory = [];
+
+async function init() {
+    try {
+        // Fetch specific hospital data
+        const res = await fetch('/api/hospitals');
+        const all = await res.json();
+        loadedHospital = all.find(h => h.name === queryName);
+        
+        if (!loadedHospital) {
+            document.getElementById('appRoot').innerHTML = '<h1 style="text-align:center; color:red;">Hospital Not Found</h1>';
+            return;
+        }
+
+        // Fetch Inventory
+        const invRes = await fetch('/hospital/inventory/' + encodeURIComponent(queryName));
+        currentInventory = await invRes.json();
+        
+        render();
+    } catch(err) {
+        console.error(err);
+    }
+}
+
+function groupInventory() {
+    const grouped = {};
+    currentInventory.forEach(item => {
+        if (!grouped[item.blood_group]) grouped[item.blood_group] = 0;
+        grouped[item.blood_group] += item.units;
+    });
+    return grouped;
+}
+
+function render() {
+    const stock = groupInventory();
+    const stockKeys = Object.keys(stock);
+    
+    let stockHTML = '';
+    if (stockKeys.length === 0) {
+         stockHTML = '<p style="color:#aaa;">No blood stock currently available at this hospital.</p>';
+    } else {
+         stockKeys.forEach(grp => {
+             stockHTML += `
+                <div class="stock-card">
+                    <h3>${grp}</h3>
+                    <p>${stock[grp]} Units Available</p>
+                </div>
+             `;
+         });
+    }
+
+    const html = `
+        <div class="header-split">
+            <img src="${loadedHospital.image_url}" onerror="this.src='https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=800'">
+            <div class="info-col">
+                <h1>${loadedHospital.name}</h1>
+                <div class="meta">
+                    <span>📍 ${loadedHospital.district}</span>
+                    <span>📞 ${loadedHospital.contact_no}</span>
+                    <span class="rating-pill">⭐ ${loadedHospital.rating} / 5.0</span>
+                </div>
+                <p class="summary-text">${loadedHospital.summary}</p>
+                <p style="color:#aaa; font-size:13px; margin-top:10px;">${loadedHospital.address}</p>
+            </div>
+        </div>
+
+        <h2 style="margin-bottom: 20px; border-bottom: 1px solid #333; padding-bottom: 10px;">Live Blood Inventory</h2>
+        <div class="stock-grid">
+            ${stockHTML}
+        </div>
+
+        <div class="book-section">
+            <h2>Book Blood Units Now</h2>
+            <form class="book-form" id="bookForm">
+                <div>
+                    <label>Patient Name</label>
+                    <input type="text" id="b_name" required placeholder="Enter name">
+                </div>
+                <div>
+                    <label>Contact Phone</label>
+                    <input type="text" id="b_phone" required placeholder="Enter phone no">
+                </div>
+                <div>
+                    <label>Required Blood Group</label>
+                    <select id="b_group" required>
+                        <option value="">Select</option>
+                        ${stockKeys.map(k => `<option value="${k}">${k}</option>`).join('')}
+                    </select>
+                </div>
+                <div>
+                    <label>Units</label>
+                    <input type="number" id="b_units" required min="1" max="10" placeholder="0">
+                </div>
+                <button type="submit" class="book-btn">Reserved Book</button>
+            </form>
+        </div>
+    `;
+    
+    document.getElementById('appRoot').innerHTML = html;
+    
+    document.getElementById('bookForm').addEventListener('submit', handleBook);
+}
+
+async function handleBook(e) {
+    e.preventDefault();
+    const token = localStorage.getItem("token");
+    if(!token) {
+        alert("You must log in to book blood units!");
+        window.location.href = "login.html";
+        return;
+    }
+    
+    const payload = {
+        hospital_name: loadedHospital.name,
+        blood_group: document.getElementById('b_group').value,
+        units: parseInt(document.getElementById('b_units').value),
+        user_name: document.getElementById('b_name').value,
+        user_phone: document.getElementById('b_phone').value
+    };
+
+    try {
+        const res = await fetch('/user/book', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        
+        if (res.ok) {
+            alert("Booking Successful!\n\nIMPORTANT: The blood should be collected directly from the hospital within 2 days, otherwise the booking will automatically be cancelled and the count will be increased.");
+            init(); // Re-fetch inventory to refresh the screen stock
+        } else {
+            alert("Booking Failed: " + data.error);
+        }
+    } catch(err) {
+        console.error(err);
+        alert("Network Error");
+    }
+}
+
+init();
+</script>
+
+</body>
+</html>

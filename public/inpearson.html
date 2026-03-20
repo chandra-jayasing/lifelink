@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Visit Booking</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: "Segoe UI", sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+
+            background:
+                linear-gradient(rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.75)),
+                url('https://images.unsplash.com/photo-1579684385127-1ef15d508118');
+            background-size: cover;
+            color: white;
+        }
+
+        /* Card */
+        .card {
+            background: rgba(0, 0, 0, 0.65);
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            width: 380px;
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.6);
+        }
+
+        h2 {
+            margin-bottom: 10px;
+            color: #ff4d4d;
+        }
+
+        .sub {
+            font-size: 14px;
+            margin-bottom: 15px;
+            color: #ccc;
+        }
+
+        /* Inputs */
+        input,
+        select,
+        textarea {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0;
+            border-radius: 8px;
+            border: none;
+            outline: none;
+        }
+
+        /* Button */
+        button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 10px;
+            background: linear-gradient(135deg, #ff1a1a, #800000);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+        }
+
+        /* Success box */
+        .success {
+            display: none;
+            margin-top: 15px;
+            padding: 12px;
+            background: #e6ffe6;
+            color: #006600;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="card">
+        <h2>Schedule Your Visit</h2>
+        <p class="sub">Fill in your details for booking</p>
+
+        <input type="text" id="name" placeholder="Full Name" required>
+        <input type="tel" id="phone" placeholder="Contact Number" required>
+
+        <select id="blood">
+            <option value="">Select Blood Group</option>
+            <option>A+</option>
+            <option>B+</option>
+            <option>O+</option>
+            <option>AB+</option>
+        </select>
+
+        <input type="date" id="date" required>
+        <input type="time" id="time" required>
+
+        <textarea id="note" placeholder="Additional notes (optional)"></textarea>
+
+        <button onclick="submitVisit()">Confirm Booking</button>
+
+        <div class="success" id="successMsg">
+            ✅ Booking confirmed! Please arrive on time and carry a valid ID.
+        </div>
+    </div>
+
+    <script>
+        async function submitVisit() {
+            let name = document.getElementById("name").value;
+            let phone = document.getElementById("phone").value;
+            let blood = document.getElementById("blood").value;
+            let date = document.getElementById("date").value;
+            let time = document.getElementById("time").value;
+            let note = document.getElementById("note").value;
+
+            if (!name || !phone || !blood || !date || !time) {
+                alert("⚠ Please fill all required fields");
+                return;
+            }
+
+            const hospData = JSON.parse(localStorage.getItem("hospital"));
+            
+            try {
+                const res = await fetch("/donor/appointment", {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        hospital_name: hospData.name,
+                        donor_name: name,
+                        donor_phone: phone,
+                        blood_group: blood,
+                        appointment_type: 'In-Person',
+                        appointment_date: date,
+                        appointment_time: time,
+                        notes: note
+                    })
+                });
+                
+                if(res.ok) {
+                    document.getElementById("successMsg").style.display = "block";
+                    localStorage.setItem("donorPhone", phone);
+                }
+            } catch(e) {
+                alert("Error booking appointment.");
+            }
+        }
+    </script>
+
+</body>
+
+</html>

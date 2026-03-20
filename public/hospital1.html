@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Donate Blood</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Segoe UI", sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background:
+                linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.7)),
+                url('https://images.unsplash.com/photo-1576091160550-2173dba999ef');
+            background-size: cover;
+            background-position: center;
+            padding: 30px;
+            color: white;
+        }
+
+        /* Title */
+        .page-title {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+
+        /* Layout */
+        .container {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 25px;
+        }
+
+        /* Cards */
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            color: #333;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        /* Headings */
+        h2 {
+            color: #b30000;
+            margin-bottom: 15px;
+        }
+
+        /* Filter */
+        select {
+            padding: 8px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+
+        /* Hospital */
+        .hospital {
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            background: #f5f5f5;
+            cursor: pointer;
+            transition: 0.3s;
+            border-left: 5px solid #cc0000;
+        }
+
+        .hospital:hover {
+            background: #ffe6e6;
+            transform: translateX(5px);
+        }
+
+        .hospital h4 {
+            margin-bottom: 5px;
+        }
+
+        /* Emergency */
+        .emergency {
+            background: #fff5f5;
+            border-left: 5px solid red;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+        }
+
+        /* Contact Button */
+        .contact-btn {
+            margin-top: 10px;
+            padding: 8px 12px;
+            border: none;
+            background: red;
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .contact-btn:hover {
+            background: darkred;
+        }
+
+        /* Modal */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.6);
+        }
+
+        .modal-content {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            text-align: center;
+            width: 300px;
+        }
+
+        .modal-content h3 {
+            margin-bottom: 10px;
+            color: #b30000;
+        }
+
+        .modal-content button {
+            margin-top: 10px;
+            padding: 8px 15px;
+            border: none;
+            background: red;
+            color: white;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .no-emergency {
+            text-align: center;
+            padding: 30px;
+            color: #888;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="page-title">🩸 Blood Donation Portal</div>
+
+    <!-- ================= NOTIFICATIONS ================= -->
+    <div id="notificationsContainer" style="max-width: 1000px; margin: 0 auto 20px auto;">
+      <!-- JS will insert alerts here -->
+    </div>
+
+    <div class="container">
+
+        <!-- LEFT SIDE -->
+        <div class="card">
+            <h2>You can donate here</h2>
+
+            <!-- Filters -->
+    <div style="display:flex; gap:10px; margin-bottom: 15px;">
+      <select id="locationFilter" onchange="runFilters()" style="flex:1;">
+        <option value="all">All Locations</option>
+      </select>
+      <select id="bloodFilter" onchange="runFilters()" style="flex:1;">
+        <option value="all">All Blood Groups</option>
+        <option value="A+">A+</option>
+        <option value="A-">A-</option>
+        <option value="B+">B+</option>
+        <option value="B-">B-</option>
+        <option value="O+">O+</option>
+        <option value="O-">O-</option>
+        <option value="AB+">AB+</option>
+        <option value="AB-">AB-</option>
+      </select>
+    </div>
+
+            <!-- Hospitals -->
+            <div id="hospitalList">
+                <p style="color:#666; padding: 15px;">Loading hospitals...</p>
+            </div>
+        </div>
+
+
+        <!-- RIGHT SIDE -->
+        <div class="card">
+            <h2>🚨 Emergency Requests</h2>
+
+            <div id="requestsContainer">
+      <p style="color:#888;">Loading requests...</p>
+    </div>
+        </div>
+
+    </div>
+
+    <!-- CONTACT MODAL -->
+    <div class="modal" id="contactModal">
+        <div class="modal-content">
+            <h3>Emergency Contact</h3>
+            <p id="contactName"></p>
+            <p id="contactNumber"></p>
+
+            <button onclick="callNow()">Call Now</button>
+            <button onclick="closeModal()">Close</button>
+        </div>
+    </div>
+
+    <script>
+        let allHospitals = [];
+        let allRequests = [];
+
+        async function loadData() {
+            try {
+                const [hRes, rRes] = await Promise.all([
+                    fetch("/api/hospitals"),
+                    fetch("/api/requests")
+                ]);
+                allHospitals = await hRes.json();
+                allRequests = await rRes.json();
+                
+                populateLocations(allHospitals);
+                runFilters();
+                await loadNotifications();
+            } catch(err) {
+                document.getElementById("hospitalList").innerHTML = "<p>Error loading data</p>";
+                document.getElementById("requestsContainer").innerHTML = "<p>Error loading requests</p>";
+            }
+        }
+        
+        async function loadNotifications() {
+          let phone = localStorage.getItem("donorPhone");
+          
+          // Securely fallback to querying the database for the user's verified phone number
+          if(!phone) {
+             const token = localStorage.getItem("token");
+             if(!token) return;
+             try {
+                const profileRes = await fetch("/user/profile", { headers: { "Authorization": `Bearer ${token}` } });
+                const profile = await profileRes.json();
+                phone = profile.phone;
+             } catch(err) { console.error("Profile error:", err); }
+          }
+
+          if(!phone) return;
+
+          try {
+            const res = await fetch("/donor/notifications/" + encodeURIComponent(phone));
+            const notifs = await res.json();
+            const container = document.getElementById("notificationsContainer");
+            container.innerHTML = "";
+            notifs.forEach(n => {
+               container.innerHTML += `
+               <div style="background: rgba(76, 175, 80, 0.2); border: 1px solid #4CAF50; padding: 15px; border-radius: 8px; margin-bottom: 10px; color: white; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
+                 🔔 <b>Good News!</b> Your <b>${n.appointment_type}</b> booking at <b style="color:#ffcc00;">${n.hospital_name}</b> for ${n.appointment_date} has been <b>Accepted</b>. You can proceed with the donation!
+               </div>
+               `;
+            });
+          } catch(err) {
+            console.error("Error loading notifications:", err);
+          }
+        }
+
+        function populateLocations(hospitals) {
+            const filter = document.getElementById("locationFilter");
+            const districts = [...new Set(hospitals.map(h => h.district))].filter(Boolean);
+            districts.forEach(d => {
+                filter.innerHTML += `<option value="${d}">${d}</option>`;
+            });
+        }
+
+        function runFilters(){
+            let pickedLoc = document.getElementById("locationFilter").value;
+            let pickedBlood = document.getElementById("bloodFilter").value;
+            
+            // Filter hospitals by Location
+            let filteredHospitals = allHospitals;
+            if(pickedLoc !== "all") {
+                filteredHospitals = filteredHospitals.filter(h => h.district === pickedLoc);
+            }
+            renderHospitals(filteredHospitals);
+
+            // Filter emergency requests by Location AND Blood Group
+            let filteredRequests = allRequests;
+            if(pickedLoc !== "all") {
+                filteredRequests = filteredRequests.filter(r => (r.location || "").toLowerCase().includes(pickedLoc.toLowerCase()));
+            }
+            if(pickedBlood !== "all") {
+                filteredRequests = filteredRequests.filter(r => r.blood_group === pickedBlood);
+            }
+            renderRequests(filteredRequests);
+        }
+
+        function renderHospitals(hospitals) {
+            const list = document.getElementById("hospitalList");
+            list.innerHTML = "";
+            if(hospitals.length === 0) {
+                list.innerHTML = "<p style='color:#666;'>No hospitals found in this location.</p>";
+                return;
+            }
+
+            hospitals.forEach(h => {
+                list.innerHTML += `
+                <div class="hospital" onclick="selectHospitalById(${h.id})">
+                    <h4>${h.name}</h4>
+                    <p>${h.address}, ${h.district}</p>
+                </div>
+                `;
+            });
+        }
+
+        function renderRequests(requests) {
+            const container = document.getElementById("requestsContainer");
+            container.innerHTML = "";
+            if(requests.length === 0) {
+                container.innerHTML = "<div class='no-emergency'>✅ No matching emergency requests</div>";
+                return;
+            }
+
+            requests.forEach(r => {
+                const phone = r.contact_phone || "Not Provided";
+                container.innerHTML += `
+                <div class="emergency">
+                  <h4>${r.blood_group} Blood Needed</h4>
+                  <p>Patient: ${r.patient_name}</p>
+                  <p>Location: ${r.location || 'Unknown'}</p>
+                  <button class="contact-btn" onclick="openContact('${r.patient_name}','${phone}')">
+                    Contact
+                  </button>
+                </div>
+                `;
+            });
+        }
+
+        function selectHospitalById(id) {
+            const hospital = allHospitals.find(h => h.id === id);
+            if(hospital) {
+                localStorage.setItem("hospital", JSON.stringify({
+                    name: hospital.name,
+                    location: hospital.address + ", " + hospital.district,
+                    contact: hospital.contact_no
+                }));
+                window.location.href = "hospitals.html";
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", loadData);
+
+        // EMERGENCY CONTACT
+        let currentNumber = "";
+
+        function openContact(name, number) {
+            currentNumber = number;
+            document.getElementById("contactName").innerText = "Patient: " + name;
+            document.getElementById("contactNumber").innerText = "📞 " + number;
+            document.getElementById("contactModal").style.display = "flex";
+        }
+
+        function closeModal() {
+            document.getElementById("contactModal").style.display = "none";
+        }
+
+        function callNow() {
+            window.location.href = "tel:" + currentNumber;
+        }
+    </script>
+
+</body>
+
+</html>

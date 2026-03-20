@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Donor Register - LifeLink</title>
+<link rel="stylesheet" href="style.css">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+</head>
+
+<body class="register-body">
+
+<div class="register-wrapper">
+
+<div class="register-card">
+
+<div class="brand">
+<h1>LifeLink</h1>
+<p>Become a Blood Donor</p>
+</div>
+
+<form id="donorRegister">
+
+<div class="input-row">
+
+<div class="input-group">
+<label>Full Name</label>
+<input type="text" id="name" placeholder="Enter your name" required>
+</div>
+
+<div class="input-group">
+<label>Email</label>
+<input type="email" id="email" placeholder="Enter email" required>
+</div>
+
+</div>
+
+<div class="input-row">
+
+<div class="input-group">
+<label>Blood Group</label>
+<select id="blood_group" required>
+
+<option value="">Select</option>
+<option>A+</option>
+<option>A-</option>
+<option>B+</option>
+<option>B-</option>
+<option>O+</option>
+<option>O-</option>
+<option>AB+</option>
+<option>AB-</option>
+
+</select>
+</div>
+
+ <div class="input-group">
+<label>Phone Number</label>
+
+<input 
+type="tel" 
+id="phone" 
+placeholder="Enter phone number"
+pattern="[0-9]{10}"
+maxlength="10"
+required>
+
+</div>
+
+</div>
+
+<div class="input-group">
+<label>Location</label>
+<input type="text" id="location" placeholder="Enter city/pincode" required>
+</div>
+
+<div class="input-group">
+<label>Password</label>
+<input type="password" id="password" placeholder="Create password" required>
+</div>
+
+<div class="input-group">
+<label>Confirm Password</label>
+<input type="password" id="confirmPassword" placeholder="Confirm password" required>
+</div>
+
+
+<button type="submit" class="register-btn">
+Register as Donor
+</button>
+
+</form>
+
+<p class="login-link">
+Already registered?
+<a href="donor-login.html">Login</a>
+</p>
+
+</div>
+</div>
+
+<script>
+
+document.getElementById("donorRegister").addEventListener("submit",async function(e){
+
+e.preventDefault();
+
+const name=document.getElementById("name").value;
+const email=document.getElementById("email").value;
+const password=document.getElementById("password").value;
+const confirmPassword=document.getElementById("confirmPassword").value;
+const phone=document.getElementById("phone").value;
+const location=document.getElementById("location").value;
+const blood_group=document.getElementById("blood_group").value;
+
+/* password match check */
+
+if(password !== confirmPassword){
+alert("Passwords do not match");
+return;
+}
+
+const res=await fetch("/register",{
+
+method:"POST",
+
+headers:{
+"Content-Type":"application/json"
+},
+
+body:JSON.stringify({
+name:name,
+email:email,
+password:password,
+role:"donor",
+phone:phone,
+location:location,
+blood_group:blood_group
+})
+
+});
+
+const data=await res.json();
+
+alert(data.message);
+
+if(res.ok){
+window.location.href="donor-login.html";
+}
+
+});
+
+</script>
+
+</body>
+</html>

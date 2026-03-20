@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Admin Dashboard - LifeLink</title>
+<link rel="stylesheet" href="style.css">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+<style>
+/* Hospital Grid Styles (matching hospitals.html) */
+.hospital-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 30px;
+  margin-top: 30px;
+}
+.hospital-card {
+  background: rgba(20, 20, 20, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 15px;
+  overflow: hidden;
+  box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+  transition: transform 0.3s ease;
+  backdrop-filter: blur(10px);
+}
+.hospital-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 20px 45px rgba(255,0,0,0.3);
+}
+.hospital-img {
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+  border-bottom: 2px solid #ff4d4d;
+}
+.hospital-info {
+  padding: 20px;
+}
+.hospital-name {
+  color: #ff4d4d;
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 5px;
+}
+.hospital-district {
+  color: #aaa;
+  font-size: 13px;
+  margin-bottom: 10px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.hospital-summary {
+  font-size: 14px;
+  color: #ddd;
+  margin-bottom: 15px;
+  line-height: 1.5;
+}
+.hospital-details {
+  font-size: 13px;
+  color: #bbb;
+  margin-bottom: 5px;
+}
+.hospital-rating {
+  font-weight: bold;
+  color: #ffd700;
+  margin-top: 15px;
+  display: inline-block;
+  background: rgba(255,215,0,0.1);
+  padding: 5px 10px;
+  border-radius: 5px;
+}
+
+/* Modal Form Styles */
+.modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.85);
+    backdrop-filter: blur(8px);
+    z-index: 1000;
+    justify-content: center;
+    align-items: center;
+}
+.modal-content {
+    width: 100%;
+    max-width: 650px;
+    position: relative;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+.close-btn {
+    position: absolute;
+    top: 15px;
+    right: 20px;
+    color: #ff4d4d;
+    font-size: 32px;
+    font-weight: bold;
+    cursor: pointer;
+    z-index: 1001;
+    transition: 0.3s;
+}
+.close-btn:hover {
+    color: white;
+}
+.dashboard-card form input, .dashboard-card form select, .dashboard-card form textarea {
+    width: 100%;
+    padding: 12px;
+    margin-bottom: 15px;
+    border-radius: 8px;
+    border: none;
+    background: rgba(255,255,255,0.08);
+    color: white;
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+}
+.dashboard-card form textarea {
+    resize: vertical;
+    min-height: 80px;
+}
+.dashboard-card form select option {
+    background: #111;
+    color: white;
+}
+.dashboard-card form input:focus, .dashboard-card form textarea:focus, .dashboard-card form select:focus {
+    border: 1px solid #ff4d4d;
+}
+</style>
+</head>
+<body class="dashboard-body">
+
+<!-- NAVBAR -->
+<nav class="navbar">
+    <div class="logo">❤️ LifeLink <span>Admin</span></div>
+    <div class="nav-links" style="display:flex; align-items:center;">
+        <div class="notification-container" onclick="toggleNotificationModal()" style="cursor:pointer; margin-left:20px; position:relative; display:flex; align-items:center;">
+            <span style="font-size:24px;">🔔</span>
+            <span id="notifBadge" class="notification-badge" style="display:none;">0</span>
+        </div>
+        <a onclick="toggleAddForm()" style="cursor:pointer; color:#ff4d4d; font-size:18px; display:flex; align-items:center; gap:8px;">
+            <b style="font-size:24px;">☰</b> Add Hospital
+        </a>
+        <a onclick="logout()" style="cursor:pointer;">Logout</a>
+    </div>
+</nav>
+
+<!-- NOTIFICATION MODAL -->
+<div class="modal-overlay" id="notificationModal">
+    <div class="modal-content dashboard-card" style="height:auto; max-height:80vh; overflow-y:auto;">
+        <span class="close-btn" onclick="toggleNotificationModal()">&times;</span>
+        <h2 style="margin-bottom: 25px;">Blood Requests (Pending)</h2>
+        <ul id="requestsList" class="donor-list" style="margin:0; padding:0; list-style:none;">
+            <!-- Requests will be injected here -->
+        </ul>
+    </div>
+</div>
+
+<!-- ADMIN DASHBOARD (HOSPITALS VIEW) -->
+<section class="dashboard" style="padding-top: 30px; max-width: 1200px; margin: auto;">
+    <h1 class="dashboard-title">Hospitals Management Overview</h1>
+    <div class="hospital-grid" id="adminHospitalsGrid">
+        <!-- Hospitals injected here -->
+    </div>
+</section>
+
+<!-- HAMBURGER REGISTRATION MODAL -->
+<div class="modal-overlay" id="addHospitalModal">
+    <div class="modal-content dashboard-card" style="height:auto;">
+        <span class="close-btn" onclick="toggleAddForm()">&times;</span>
+        <h2 style="margin-bottom: 25px;">Register New Hospital</h2>
+        
+        <form id="addHospitalForm">
+            <input type="text" id="h_name" placeholder="Hospital Name" required>
+            <input type="text" id="h_address" placeholder="Full Address" required>
+            <input type="text" id="h_contact" placeholder="Contact Number (e.g. +91 9876543210)" required>
+            
+            <select id="h_district" required>
+                <option value="">Select District</option>
+                <option value="Trivandrum">Trivandrum</option>
+                <option value="Kochi">Kochi</option>
+                <option value="Kollam">Kollam</option>
+                <option value="Alappuzha">Alappuzha</option>
+            </select>
+            
+            <input type="url" id="h_image" placeholder="Image URL (e.g. https://images.unsplash.com/...)" required>
+            
+            <input type="number" id="h_rating" placeholder="Rating (1.0 to 5.0)" step="0.1" min="1" max="5" required>
+            
+            <textarea id="h_summary" placeholder="Short Summary / Description" required></textarea>
+            
+            <div style="border-top:1px solid rgba(255,255,255,0.2); margin:15px 0; padding-top:15px;">
+                <label style="color:#ddd; font-size:14px; margin-bottom:5px; display:block;">Custom Hospital Login (Optional)</label>
+                <input type="text" id="h_login_username" placeholder="Custom Username (Leave blank to use first name)">
+                <input type="password" id="h_login_password" placeholder="Custom Password (Leave blank to use abc@123)">
+            </div>
+            
+            <button type="submit" class="dashboard-btn" style="margin-top:10px;">Register Hospital</button>
+        </form>
+    </div>
+</div>
+
+<!-- ADD BLOOD INVENTORY MODAL -->
+<div class="modal-overlay" id="addBloodModal">
+    <div class="modal-content dashboard-card" style="height:auto;">
+        <span class="close-btn" onclick="toggleBloodForm()">&times;</span>
+        <h2 style="margin-bottom: 25px;">Add Inventory - <span id="bloodModalTitle"></span></h2>
+        
+        <form id="addBloodForm">
+            <input type="hidden" id="b_hospital_name">
+            <select id="b_group" required>
+                <option value="">Select Blood Group</option>
+                <option>A+</option><option>A-</option>
+                <option>B+</option><option>B-</option>
+                <option>O+</option><option>O-</option>
+                <option>AB+</option><option>AB-</option>
+            </select>
+            <input type="number" id="b_units" placeholder="Total Units" min="1" required>
+            <button type="submit" class="dashboard-btn" style="margin-top:10px;">Post Inventory</button>
+        </form>
+
+        <div style="margin-top: 25px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 15px;">
+           <h3 style="color:#ddd; margin-bottom: 15px; font-size: 16px;">Current Stock</h3>
+           <ul id="adminInventoryList" class="donor-list" style="margin:0; padding:0; list-style:none;"></ul>
+        </div>
+    </div>
+</div>
+
+<script>
+// Authentication check
+const token = localStorage.getItem("token");
+if (!token) {
+  window.location.href = "login.html";
+} else {
+  fetchHospitals();
+  fetchPendingRequests();
+}
+
+// TOGGLE NOTIFICATION MODAL
+function toggleNotificationModal() {
+    const modal = document.getElementById('notificationModal');
+    if (modal.style.display === 'flex') {
+        modal.style.display = 'none';
+    } else {
+        modal.style.display = 'flex';
+        fetchPendingRequests(); // Refresh on open
+    }
+}
+
+// FETCH PENDING REQUESTS AND BOOKINGS
+async function fetchPendingRequests() {
+    try {
+        const [reqRes, bookRes] = await Promise.all([
+            fetch('/api/requests'),
+            fetch('/api/all-bookings')
+        ]);
+        const reqData = await reqRes.json();
+        const bookData = await bookRes.json();
+        
+        const requests = reqData.map(r => ({...r, type: 'request'}));
+        const bookings = bookData.map(b => ({...b, type: 'booking'}));
+        // Simple sort combining both arrays descending
+        const allItems = [...requests, ...bookings].sort((a,b) => b.id - a.id);
+
+        const badge = document.getElementById('notifBadge');
+        if (allItems.length > 0) {
+            badge.style.display = 'flex';
+            badge.innerText = allItems.length;
+        } else {
+            badge.style.display = 'none';
+        }
+        
+        const list = document.getElementById('requestsList');
+        list.innerHTML = '';
+        if (allItems.length === 0) {
+            list.innerHTML = '<li style="color:#aaa; font-size:14px; padding:10px 0; text-align:center;">No pending requests or bookings.</li>';
+            return;
+        }
+        
+        allItems.forEach(item => {
+            if (item.type === 'request') {
+                list.innerHTML += `<li style="padding:15px; border-bottom:1px solid rgba(255,255,255,0.05); background:rgba(0,0,0,0.4); margin-bottom:10px; border-radius:8px;">
+                    <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
+                        <b style="color:#ff4d4d; font-size:18px;">${item.patient_name}</b>
+                        <span style="background:#e63946; color:white; padding:3px 8px; border-radius:4px; font-weight:bold; font-size:14px;">${item.blood_group}</span>
+                    </div>
+                    <div style="color:#ddd; font-size:14px; margin-bottom:5px;">🩸 Units Required: <b style="color:white;">${item.units}</b></div>
+                    <div style="color:#bbb; font-size:14px;">📍 Location: ${item.location || 'Unknown'}</div>
+                    ${item.emergency ? '<div style="color:#ffcc00; font-size:12px; margin-top:8px; font-weight:bold;">⚠️ Emergency Request</div>' : ''}
+                </li>`;
+            } else {
+                list.innerHTML += `<li style="padding:15px; border-bottom:1px solid rgba(255,255,255,0.05); background:rgba(0,0,0,0.4); margin-bottom:10px; border-radius:8px; border-left:4px solid #4CAF50;">
+                    <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
+                        <b style="color:#4CAF50; font-size:18px;">${item.user_name}</b>
+                        <span style="background:#4CAF50; color:white; padding:3px 8px; border-radius:4px; font-weight:bold; font-size:14px;">${item.blood_group}</span>
+                    </div>
+                    <div style="color:#ddd; font-size:14px; margin-bottom:5px;">✅ Units Booked: <b style="color:white;">${item.units}</b></div>
+                    <div style="color:#bbb; font-size:14px;">🏥 Hospital: ${item.hospital_name}</div>
+                    <div style="color:#bbb; font-size:14px;">📅 Date: ${item.booking_date}</div>
+                    <div style="color:#bbb; font-size:14px;">📞 Phone: ${item.user_phone}</div>
+                </li>`;
+            }
+        });
+    } catch (err) {
+        console.error("Error fetching requests:", err);
+    }
+}
+
+// TOGGLE MODAL
+
+function toggleAddForm() {
+    const modal = document.getElementById('addHospitalModal');
+    if (modal.style.display === 'flex') {
+        modal.style.display = 'none';
+    } else {
+        modal.style.display = 'flex';
+    }
+}
+
+// FETCH & RENDER HOSPITALS FOR ADMIN
+async function fetchHospitals() {
+  try {
+    const res = await fetch('/api/hospitals');
+    const allHospitals = await res.json();
+    renderHospitals(allHospitals.reverse()); // Show newest first
+  } catch (err) {
+    console.error(err);
+    document.getElementById('adminHospitalsGrid').innerHTML = '<p>Error loading hospitals.</p>';
+  }
+}
+
+function renderHospitals(hospitals) {
+  const grid = document.getElementById('adminHospitalsGrid');
+  grid.innerHTML = '';
+  
+  if(hospitals.length === 0) {
+    grid.innerHTML = '<p>No hospitals registered yet.</p>';
+    return;
+  }
+
+  hospitals.forEach(h => {
+    grid.innerHTML += `
+      <div class="hospital-card">
+        <img src="${h.image_url}" alt="Hospital Image" class="hospital-img" onerror="this.src='https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=400'">
+        <div class="hospital-info">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+            <div class="hospital-name" style="margin-bottom:0;">${h.name}</div>
+            <div onclick="openBloodModal('${encodeURIComponent(h.name)}')" title="Add Blood Inventory" style="cursor:pointer; font-size:22px; color:#ff4d4d;">☰</div>
+          </div>
+          <div class="hospital-district">📍 ${h.district}</div>
+          <div class="hospital-summary">${h.summary}</div>
+          <div class="hospital-details">🏥 ${h.address}</div>
+          <div class="hospital-details">📞 ${h.contact_no}</div>
+          <div class="hospital-rating">⭐ ${h.rating} / 5.0</div>
+          <button onclick="deleteHospital(${h.id})" style="width:100%; padding:10px; margin-top:15px; background:linear-gradient(45deg,#b71c1c,#7f0000); border:none; color:white; border-radius:8px; cursor:pointer; font-weight:600; box-shadow:0 5px 15px rgba(255,0,0,0.3); transition:0.3s;">🗑 Delete Hospital</button>
+        </div>
+      </div>
+    `;
+  });
+}
+
+// ADD BLOOD INVENTORY LOGIC
+function toggleBloodForm() {
+    const modal = document.getElementById('addBloodModal');
+    modal.style.display = modal.style.display === 'flex' ? 'none' : 'flex';
+}
+
+function openBloodModal(encName) {
+    const rawName = decodeURIComponent(encName);
+    document.getElementById('b_hospital_name').value = rawName;
+    document.getElementById('bloodModalTitle').innerText = rawName;
+    fetchAdminInventory(rawName);
+    toggleBloodForm();
+}
+
+async function fetchAdminInventory(hospitalName) {
+    const list = document.getElementById('adminInventoryList');
+    list.innerHTML = '<li style="color:#aaa; font-size:14px; padding:10px 0;">Loading stock...</li>';
+    try {
+        const res = await fetch('/hospital/inventory/' + encodeURIComponent(hospitalName));
+        const inv = await res.json();
+        
+        list.innerHTML = '';
+        if(inv.length === 0) { 
+           list.innerHTML = '<li style="color:#aaa; font-size:14px; padding:10px 0; text-align:center;">No active stock found.</li>'; 
+           return; 
+        }
+        
+        inv.forEach(i => {
+           list.innerHTML += `<li style="padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.05); display:flex; justify-content:space-between;">
+              <b style="color:#ff4d4d; font-size:16px;">${i.blood_group}</b> 
+              <span style="color:#ddd;">${i.units} units</span>
+           </li>`;
+        });
+    } catch(err) {
+        list.innerHTML = '<li style="color:#ff4d4d;">Error loading inventory.</li>';
+    }
+}
+
+document.getElementById('addBloodForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const currentHospitalName = document.getElementById('b_hospital_name').value;
+    const payload = {
+        hospital_name: currentHospitalName,
+        blood_group: document.getElementById('b_group').value,
+        units: document.getElementById('b_units').value
+    };
+    try {
+        const res = await fetch('/hospital/inventory', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (res.ok) {
+            alert(data.message);
+            document.getElementById('addBloodForm').reset();
+            
+            // Restore hidden input so modal can stay active
+            document.getElementById('b_hospital_name').value = currentHospitalName;
+            
+            fetchAdminInventory(currentHospitalName);
+        } else {
+            alert("Error: " + data.error);
+        }
+    } catch(err) {
+        alert("Network Error!");
+    }
+});
+
+// HANDLE FORM SUBMISSION
+document.getElementById('addHospitalForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const payload = {
+        name: document.getElementById('h_name').value,
+        address: document.getElementById('h_address').value,
+        contact_no: document.getElementById('h_contact').value,
+        district: document.getElementById('h_district').value,
+        image_url: document.getElementById('h_image').value,
+        rating: document.getElementById('h_rating').value,
+        summary: document.getElementById('h_summary').value,
+        login_username: document.getElementById('h_login_username').value,
+        login_password: document.getElementById('h_login_password').value
+    };
+    
+    try {
+        const res = await fetch('/admin/add-hospital', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(payload)
+        });
+        
+        const data = await res.json();
+        
+        if (res.ok) {
+            alert("Hospital added successfully!");
+            document.getElementById('addHospitalForm').reset();
+            toggleAddForm(); // Close modal
+            fetchHospitals(); // Refresh the grid
+        } else {
+            alert("Error: " + data.error);
+        }
+    } catch (err) {
+        console.error(err);
+        alert("Network Error!");
+    }
+});
+
+async function deleteHospital(id) {
+    if(!confirm("Are you sure you want to completely delete this hospital?")) return;
+    
+    try {
+        const res = await fetch('/admin/delete-hospital/' + id, { method: 'DELETE' });
+        const data = await res.json();
+        if (res.ok) {
+            alert(data.message);
+            fetchHospitals(); // Refresh list immediately
+        } else {
+            alert("Error: " + data.error);
+        }
+    } catch(err) {
+        console.error(err);
+        alert("Network Error!");
+    }
+}
+
+function logout() {
+  localStorage.removeItem("token");
+  window.location.href = "login.html";
+}
+</script>
+
+</body>
+</html>

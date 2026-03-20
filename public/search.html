@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Search Results - LifeLink</title>
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body class="dashboard-body">
+
+<div class="dashboard">
+
+<h1 class="dashboard-title">Available Blood Sources</h1>
+
+<!-- DATE FILTER REMOVED -->
+<div class="dashboard-grid">
+
+<!-- DONORS -->
+<div class="dashboard-card">
+<h2>Available Donors</h2>
+<ul id="donorResults" class="donor-list"></ul>
+</div>
+
+<!-- HOSPITALS -->
+<div class="dashboard-card">
+<h2>Nearby Hospitals</h2>
+<ul id="hospitalResults" class="donor-list"></ul>
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+/* ================= GET QUERY ================= */
+
+const params = new URLSearchParams(window.location.search);
+const group = params.get("group") || "";
+const searchLoc = params.get("location") || "";
+
+console.log("GROUP:", group);
+console.log("LOCATION:", searchLoc);
+
+/* ================= LOAD DATA ================= */
+
+async function loadData(){
+
+try{
+
+const res = await fetch(`/search-blood?group=${encodeURIComponent(group)}&location=${encodeURIComponent(searchLoc)}`);
+const data = await res.json();
+
+console.log("API DATA:", data);
+
+/* 🔥 IMPORTANT FIX */
+displayDonors(data.donors);
+displayHospitals(data.hospitals);
+
+}catch(err){
+console.error("ERROR:", err);
+}
+
+}
+
+/* ================= DISPLAY DONORS ================= */
+
+function displayDonors(donors){
+
+const list = document.getElementById("donorResults");
+
+if(!list){
+console.log("UL NOT FOUND ❌");
+return;
+}
+
+list.innerHTML = "";
+
+/* DEBUG */
+console.log("DONORS:", donors);
+
+if(!donors || donors.length === 0){
+list.innerHTML = "<li>No donors found</li>";
+return;
+}
+
+donors.forEach(d =>{
+
+const phoneDisplay = (d.phone && d.phone !== "null") ? d.phone : "ph no";
+
+list.innerHTML += `
+<li>
+<strong>${d.name}</strong><br>
+📞 ${phoneDisplay}
+</li>
+`;
+
+});
+
+}
+
+/* ================= DISPLAY HOSPITALS ================= */
+
+function displayHospitals(hospitals){
+
+const list = document.getElementById("hospitalResults");
+
+if(!list){
+console.log("UL NOT FOUND ❌");
+return;
+}
+
+list.innerHTML = "";
+
+if(!hospitals || hospitals.length === 0){
+list.innerHTML = "<li>No hospitals found</li>";
+return;
+}
+
+hospitals.forEach(h =>{
+
+const sanId = h.location ? h.location.replace(/\s+/g, '') : Math.random().toString(36).substr(2,5);
+
+list.innerHTML += `
+<li style="display:flex; flex-direction:column; gap:8px;">
+  <div>
+    🏥 ${h.location || "Hospital"}<br>
+    Blood: ${h.blood_group}<br>
+    Units: ${h.units}
+  </div>
+  <div style="display:flex; gap:10px; margin-top:5px;">
+    <input type="number" id="book_units_${sanId}" min="1" max="${h.units}" placeholder="Units" style="width: 80px; padding: 6px; border-radius:4px; font-size:12px; border:none; background:rgba(255,255,255,0.1); color:white;">
+    <button onclick="bookBlood('${h.location}', '${h.blood_group}', ${h.units}, '${sanId}')" style="padding: 6px 12px; border:none; border-radius:4px; background:#ff4d4d; color:white; font-weight:bold; cursor:pointer; font-size:12px; transition:0.3s;">Book Blood</button>
+  </div>
+</li>
+`;
+
+});
+
+}
+
+/* ================= BOOK BLOOD ================= */
+
+async function bookBlood(hospital_name, blood_group, maxUnits, sanId) {
+    const unitsInput = document.getElementById(`book_units_${sanId}`);
+    const units = parseInt(unitsInput.value);
+
+    if(!units || units < 1 || units > maxUnits) {
+        alert(`Please enter a valid number of units (1 to ${maxUnits}).`);
+        return;
+    }
+
+    const userName = prompt("Enter your Name to confirm booking:");
+    if(!userName) return;
+    
+    const userPhone = prompt("Enter your Phone Number to confirm booking:");
+    if(!userPhone) return;
+
+    try {
+        const res = await fetch("/user/book", {
+            method: "POST",
+            headers: {"Content-Type":"application/json"},
+            body: JSON.stringify({
+                hospital_name: hospital_name,
+                blood_group: blood_group,
+                units: units,
+                user_name: userName,
+                user_phone: userPhone
+            })
+        });
+
+        const data = await res.json();
+        
+        if(res.ok) {
+            alert("Blood needs to be collected within 2 days or else the booking is canceled");
+            loadData(); // Reload to refresh available inventory perfectly
+        } else {
+            alert(data.error || "Failed to book blood");
+        }
+    } catch (e) {
+        console.error(e);
+        alert("Something went wrong");
+    }
+}
+
+/* ================= INIT ================= */
+
+loadData();
+
+</script>
+
+</body>
+
+</html>

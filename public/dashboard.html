@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Dashboard - LifeLink</title>
+
+<link rel="stylesheet" href="style.css">
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+</head>
+
+<body class="dashboard-body">
+
+<!-- NAVBAR -->
+<nav class="navbar">
+<div class="logo">❤️ LifeLink</div>
+
+<div class="nav-links">
+<a href="index.html">Home</a>
+<a href="#">Dashboard</a>
+<a href="#" onclick="openProfile()">👤 Profile</a>
+<a onclick="logout()">Logout</a>
+</div>
+</nav>
+
+<!-- DASHBOARD -->
+<section class="dashboard">
+
+<h1 class="dashboard-title">LifeLink Dashboard</h1>
+
+<!-- ================= NOTIFICATIONS ================= -->
+<div id="notificationsContainer" style="max-width: 1000px; margin: 0 auto 20px auto;">
+  <!-- JS will insert alerts here -->
+</div>
+
+<div class="dashboard-grid">
+
+<!-- ================= BLOOD SEARCH ================= -->
+
+<div class="dashboard-card">
+
+<h2>Check Blood Availability</h2>
+
+<select id="bloodGroup">
+<option value="">Select Blood Group</option>
+<option>A+</option>
+<option>A-</option>
+<option>B+</option>
+<option>B-</option>
+<option>O+</option>
+<option>O-</option>
+<option>AB+</option>
+<option>AB-</option>
+</select>
+
+<input type="text" id="location" placeholder="Enter Location / Pincode">
+
+<button onclick="searchBlood()" class="dashboard-btn">
+Search Blood
+</button>
+
+</div>
+
+<!-- ================= EMERGENCY REQUEST ================= -->
+
+<div class="dashboard-card">
+
+<h2>Emergency Request</h2>
+
+<input id="patient" placeholder="Patient Name">
+
+<input id="req_phone" type="text" placeholder="Contact Phone Number">
+
+<select id="blood">
+<option value="">Select Blood Group</option>
+<option>A+</option>
+<option>A-</option>
+<option>B+</option>
+<option>B-</option>
+<option>O+</option>
+<option>O-</option>
+<option>AB+</option>
+<option>AB-</option>
+</select>
+
+<input id="units" type="number" placeholder="Units Required">
+
+<input id="req_location" type="text" placeholder="Location">
+
+<button onclick="submitRequest()" class="dashboard-btn">
+
+Submit Request
+</button>
+
+</div>
+
+</div>
+
+</section>
+
+<!-- ================= PROFILE MODAL ================= -->
+<div id="profileModal" class="modal">
+  <div class="modal-content">
+    <span class="close-btn" onclick="closeProfile()">&times;</span>
+    <h2>My Profile</h2>
+    <div id="profileError" style="color: #ff4d4d; font-size: 14px; margin-bottom: 10px; text-align: center;"></div>
+    <div id="profileSuccess" style="color: #4CAF50; font-size: 14px; margin-bottom: 10px; text-align: center;"></div>
+    <div class="input-group">
+      <label>Full Name</label>
+      <input type="text" id="profName" />
+    </div>
+    <div class="input-group">
+      <label>Email (Unchangeable)</label>
+      <input type="email" id="profEmail" disabled style="opacity:0.6; cursor: not-allowed;" />
+    </div>
+    <div class="input-group">
+      <label>Phone Number</label>
+      <input type="text" id="profPhone" placeholder="Enter Phone Number" />
+    </div>
+    <div class="input-group">
+      <label>Location</label>
+      <input type="text" id="profLocation" placeholder="Enter City/Area" />
+    </div>
+    <div class="input-group">
+      <label>Blood Group</label>
+      <select id="profBloodGroup">
+        <option value="">Select Blood Group</option>
+        <option>A+</option><option>A-</option>
+        <option>B+</option><option>B-</option>
+        <option>O+</option><option>O-</option>
+        <option>AB+</option><option>AB-</option>
+      </select>
+    </div>
+    <button class="profile-btn" onclick="updateProfile()">Save Changes</button>
+  </div>
+</div>
+
+<!-- ================= JAVASCRIPT ================= -->
+
+<script>
+
+/* ================= LOGIN CHECK ================= */
+
+const token = localStorage.getItem("token");
+
+if(!token){
+alert("Please login first");
+window.location.href = "login.html";
+}
+
+/* ================= SEARCH BLOOD ================= */
+
+function searchBlood(){
+
+const group = document.getElementById("bloodGroup").value;
+const location = document.getElementById("location").value;
+
+if(!group || !location){
+alert("Please select blood group and location");
+return;
+}
+
+/* Redirect to search page */
+
+window.location.href = `search.html?group=${encodeURIComponent(group)}&location=${encodeURIComponent(location)}`;
+
+}
+
+/* ================= EMERGENCY REQUEST ================= */
+
+async function submitRequest(){
+
+const patient = document.getElementById("patient").value;
+const phone = document.getElementById("req_phone").value;
+const group = document.getElementById("blood").value;
+const units = document.getElementById("units").value;
+const location = document.getElementById("req_location").value;
+
+if(!patient || !group || !location || !phone){
+alert("Please fill all required fields, including phone number");
+return;
+}
+
+try{
+
+const res = await fetch("/request",{
+
+method:"POST",
+
+headers:{
+"Content-Type":"application/json"
+},
+
+body:JSON.stringify({
+patient_name:patient,
+blood_group:group,
+units: units || 1,
+location: location,
+contact_phone: phone,
+emergency:true
+})
+
+});
+
+const data = await res.json();
+
+alert(data.message || "Request submitted successfully");
+
+}catch(err){
+console.error(err);
+alert("Something went wrong");
+}
+
+}
+
+/* ================= PROFILE FUNCTIONALITY ================= */
+
+async function openProfile() {
+  document.getElementById("profileModal").style.display = "flex";
+  document.getElementById("profileError").textContent = "";
+  document.getElementById("profileSuccess").textContent = "";
+  await fetchProfile();
+}
+
+function closeProfile() {
+  document.getElementById("profileModal").style.display = "none";
+}
+
+async function fetchProfile() {
+  try {
+    const res = await fetch("/user/profile", {
+      headers: { "Authorization": `Bearer ${token}` }
+    });
+    const data = await res.json();
+    if (res.ok) {
+      document.getElementById("profName").value = data.name || "";
+      document.getElementById("profEmail").value = data.email || "";
+      document.getElementById("profPhone").value = data.phone || "";
+      document.getElementById("profLocation").value = data.location || "";
+      const bgSelect = document.getElementById("profBloodGroup");
+      if (data.blood_group) {
+        bgSelect.value = data.blood_group;
+      } else {
+        bgSelect.value = "";
+      }
+    } else {
+      document.getElementById("profileError").textContent = data.error || "Failed to load profile";
+    }
+  } catch(err) {
+    document.getElementById("profileError").textContent = "Error loading profile.";
+  }
+}
+
+async function updateProfile() {
+  const name = document.getElementById("profName").value;
+  const phone = document.getElementById("profPhone").value;
+  const location = document.getElementById("profLocation").value;
+  const bg = document.getElementById("profBloodGroup").value;
+
+  try {
+    const res = await fetch("/user/profile", {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`
+      },
+      body: JSON.stringify({ name, phone, location, blood_group: bg })
+    });
+    const data = await res.json();
+    if (res.ok) {
+      document.getElementById("profileSuccess").textContent = "Profile updated successfully!";
+      document.getElementById("profileError").textContent = "";
+      setTimeout(closeProfile, 1500);
+    } else {
+      document.getElementById("profileError").textContent = data.error || "Update failed";
+      document.getElementById("profileSuccess").textContent = "";
+    }
+  } catch(err) {
+    document.getElementById("profileError").textContent = "Error updating profile.";
+    document.getElementById("profileSuccess").textContent = "";
+  }
+}
+
+/* ================= LOGOUT ================= */
+
+function logout(){
+
+localStorage.removeItem("token");
+window.location.href="login.html";
+
+}
+
+/* ================= NOTIFICATIONS ================= */
+async function loadNotifications() {
+  const phone = localStorage.getItem("donorPhone");
+  if(!phone) return;
+
+  try {
+    const res = await fetch("/donor/notifications/" + encodeURIComponent(phone));
+    const notifs = await res.json();
+    const container = document.getElementById("notificationsContainer");
+    container.innerHTML = "";
+    notifs.forEach(n => {
+       container.innerHTML += `
+       <div style="background: rgba(76, 175, 80, 0.2); border: 1px solid #4CAF50; padding: 15px; border-radius: 8px; margin-bottom: 10px; color: white; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
+         🔔 <b>Good News!</b> Your <b>${n.appointment_type}</b> booking at <b style="color:#ff4d4d;">${n.hospital_name}</b> for ${n.appointment_date} has been <b>Accepted</b>! The hospital is expecting you.
+       </div>
+       `;
+    });
+  } catch(err) {
+    console.error(err);
+  }
+}
+
+document.addEventListener("DOMContentLoaded", loadNotifications);
+
+</script>
+
+</body>
+</html>

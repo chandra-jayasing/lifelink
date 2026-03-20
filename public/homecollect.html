@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Home Collect Booking</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: "Segoe UI", sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+
+            background:
+                linear-gradient(rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.75)),
+                url('https://images.unsplash.com/photo-1582719478250-c89cae4dc85b');
+            background-size: cover;
+            color: white;
+        }
+
+        /* Card */
+        .card {
+            background: rgba(0, 0, 0, 0.65);
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            width: 380px;
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(5px);
+        }
+
+        h2 {
+            margin-bottom: 10px;
+            color: #ff4d4d;
+        }
+
+        .sub {
+            font-size: 14px;
+            margin-bottom: 15px;
+            color: #ccc;
+        }
+
+        /* Inputs */
+        input,
+        select,
+        textarea {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0;
+            border-radius: 8px;
+            border: none;
+            outline: none;
+            box-sizing: border-box;
+        }
+
+        /* Button */
+        button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 10px;
+            background: linear-gradient(135deg, #ff1a1a, #800000);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: bold;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 0, 0, 0.4);
+        }
+
+        /* Success box */
+        .success {
+            display: none;
+            margin-top: 15px;
+            padding: 12px;
+            background: rgba(0, 102, 0, 0.8);
+            border: 1px solid #00cc00;
+            color: #e6ffe6;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="card">
+        <h2>Home Blood Collection</h2>
+        <p class="sub">Schedule a convenient collection at your address</p>
+
+        <input type="text" id="name" placeholder="Full Name" required>
+        <input type="tel" id="phone" placeholder="Contact Number" required>
+
+        <select id="blood" required>
+            <option value="">Select Blood Group</option>
+            <option>A+</option>
+            <option>A-</option>
+            <option>B+</option>
+            <option>B-</option>
+            <option>O+</option>
+            <option>O-</option>
+            <option>AB+</option>
+            <option>AB-</option>
+        </select>
+
+        <textarea id="address" placeholder="Full Residential Address" rows="3" required></textarea>
+
+        <input type="date" id="date" required>
+        <input type="time" id="time" required>
+
+        <button onclick="submitCollect()">Request Home Collection</button>
+
+        <div class="success" id="successMsg">
+            ✅ Request submitted! Our medical team will contact you shortly to confirm your booking.
+        </div>
+    </div>
+
+    <script>
+        async function submitCollect() {
+            let name = document.getElementById("name").value;
+            let phone = document.getElementById("phone").value;
+            let blood = document.getElementById("blood").value;
+            let address = document.getElementById("address").value;
+            let date = document.getElementById("date").value;
+            let time = document.getElementById("time").value;
+
+            if (!name || !phone || !blood || !address || !date || !time) {
+                alert("⚠ Please fill out all required fields, including your address.");
+                return;
+            }
+
+            const hospData = JSON.parse(localStorage.getItem("hospital"));
+            
+            try {
+                const res = await fetch("/donor/appointment", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        hospital_name: hospData.name,
+                        donor_name: name,
+                        donor_phone: phone,
+                        blood_group: blood,
+                        appointment_type: "Home-Collect",
+                        appointment_date: date,
+                        appointment_time: time,
+                        address: address
+                    })
+                });
+                
+                if(res.ok) {
+                    document.getElementById("successMsg").style.display = "block";
+                    localStorage.setItem("donorPhone", phone);
+                    setTimeout(() => {
+                        window.location.href = "hospital1.html";
+                    }, 6000);
+                }
+            } catch(e) {
+                alert("Error booking appointment.");
+            }
+        }
+    </script>
+
+</body>
+
+</html>

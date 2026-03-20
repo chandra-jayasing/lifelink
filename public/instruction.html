@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Blood Donation Guidelines</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Segoe UI", sans-serif;
+    }
+
+    body {
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+
+      background:
+        linear-gradient(rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0.65)),
+        url('https://images.unsplash.com/photo-1581594693702-fbdc51b2763b');
+
+      background-size: cover;
+    }
+
+    /* Card */
+    .instruction-card {
+      background: rgba(255, 255, 255, 0.95);
+      padding: 30px;
+      width: 420px;
+      border-radius: 18px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+      text-align: center;
+      animation: fadeIn 0.5s ease;
+    }
+
+    h2 {
+      color: #b30000;
+    }
+
+    .instruction-sub {
+      color: #555;
+      margin-bottom: 10px;
+    }
+
+    /* Progress */
+    .progress {
+      font-size: 13px;
+      margin-bottom: 10px;
+      color: #777;
+    }
+
+    /* Score */
+    .score {
+      margin-bottom: 15px;
+      font-weight: bold;
+      color: #cc0000;
+    }
+
+    /* Checkboxes */
+    .check-group {
+      display: flex;
+      gap: 10px;
+      padding: 10px;
+      margin: 8px 0;
+      background: #f5f5f5;
+      border-radius: 8px;
+      transition: 0.3s;
+    }
+
+    .check-group:hover {
+      background: #ffe6e6;
+    }
+
+    input {
+      accent-color: red;
+    }
+
+    label {
+      font-size: 14px;
+      text-align: left;
+    }
+
+    /* Button */
+    .next-btn {
+      width: 100%;
+      padding: 12px;
+      margin-top: 10px;
+      border: none;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #ff1a1a, #800000);
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .next-btn:hover {
+      transform: translateY(-2px);
+    }
+
+    /* Modal */
+    .modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: none;
+      justify-content: center;
+      align-items: center;
+      background: rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-content {
+      background: white;
+      padding: 25px;
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    .modal button {
+      margin-top: 10px;
+      padding: 8px 15px;
+      background: red;
+      border: none;
+      color: white;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+
+      to {
+        opacity: 1;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="instruction-card">
+    <div class="progress">Step 1 of 2</div>
+    <h2>Blood Donation Guidelines</h2>
+    <p class="instruction-sub">Confirm your eligibility</p>
+
+    <div class="score">Eligibility Score: <span id="score">0%</span></div>
+
+    <form onsubmit="return validateForm()">
+
+      <div class="check-group">
+        <input type="checkbox" class="chk">
+        <label>At least 18 years old</label>
+      </div>
+
+      <div class="check-group">
+        <input type="checkbox" class="chk">
+        <label>Minimum weight of 50 kg</label>
+      </div>
+
+      <div class="check-group">
+        <input type="checkbox" class="chk">
+        <label>In good health (no medical conditions)</label>
+      </div>
+
+      <div class="check-group">
+        <input type="checkbox" class="chk">
+        <label>No blood donation in last 3 months</label>
+      </div>
+
+      <div class="check-group">
+        <input type="checkbox" class="chk">
+        <label>Properly eaten and hydrated</label>
+      </div>
+
+      <div class="check-group">
+        <input type="checkbox" class="chk">
+        <label>No tattoo or piercing in last 6 months</label>
+      </div>
+
+      <div class="check-group">
+        <input type="checkbox" class="chk">
+        <label>Agree to follow all safety instructions</label>
+      </div>
+
+      <button type="submit" class="next-btn">Continue</button>
+    </form>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal" id="modal">
+    <div class="modal-content">
+      <p id="modalText"></p>
+    </div>
+  </div>
+
+  <script>
+    const checkboxes = document.querySelectorAll(".chk");
+    const scoreText = document.getElementById("score");
+
+    checkboxes.forEach(cb => {
+      cb.addEventListener("change", updateScore);
+    });
+
+    function updateScore() {
+      let checked = document.querySelectorAll(".chk:checked").length;
+      let total = checkboxes.length;
+      let percent = Math.round((checked / total) * 100);
+      scoreText.innerText = percent + "%";
+    }
+
+    function showModal(msg) {
+      document.getElementById("modalText").innerText = msg;
+      document.getElementById("modal").style.display = "flex";
+    }
+
+    function validateForm() {
+      let checked = document.querySelectorAll(".chk:checked").length;
+
+      if (checked < checkboxes.length) {
+        showModal("⚠ Please accept all conditions to continue");
+        setTimeout(() => {
+          document.getElementById("modal").style.display = "none";
+        }, 1500);
+        return false;
+      }
+
+      // ✅ SUCCESS → REDIRECT TO HOSPITAL PAGE
+      showModal("✅ Eligible! Redirecting to hospitals...");
+
+      setTimeout(() => {
+        window.location.href = "hospital1.html"; // IMPORTANT LINK
+      }, 1500);
+
+      return false;
+    }
+  </script>
+
+</body>
+
+</html>

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Hospital Details</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: "Segoe UI", sans-serif;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+
+      background:
+        linear-gradient(rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.75)),
+        url('https://images.unsplash.com/photo-1586773860418-d37222d8fce3');
+      background-size: cover;
+      color: white;
+    }
+
+    /* Card */
+    .card {
+      background: rgba(0, 0, 0, 0.65);
+      padding: 25px;
+      border-radius: 15px;
+      width: 450px;
+      text-align: center;
+      box-shadow: 0 15px 50px rgba(0, 0, 0, 0.6);
+    }
+
+    h2 {
+      color: #ff4d4d;
+      margin-bottom: 10px;
+    }
+
+    /* Info */
+    .info {
+      margin: 8px 0;
+      font-size: 15px;
+    }
+
+    /* Section */
+    .section {
+      margin-top: 15px;
+      text-align: left;
+    }
+
+    .section h3 {
+      color: #ff6666;
+      margin-bottom: 5px;
+    }
+
+    /* Map */
+    iframe {
+      width: 100%;
+      height: 200px;
+      border-radius: 10px;
+      margin-top: 10px;
+    }
+
+    /* Buttons */
+    .btn {
+      width: 100%;
+      padding: 12px;
+      margin-top: 12px;
+      border: none;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #ff1a1a, #800000);
+      color: white;
+      cursor: pointer;
+      font-size: 15px;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="card">
+
+    <h2 id="name"></h2>
+
+    <div class="info" id="location"></div>
+    <div class="info" id="contact"></div>
+
+    <!-- Blood Bank Info -->
+    <div class="section">
+      <h3>🩸 Blood Bank Details</h3>
+      <p>Available Blood Groups: A+, B+, O+, AB+</p>
+      <p>24/7 Emergency Blood Support</p>
+      <p>Certified & Safe Donation Process</p>
+    </div>
+
+    <!-- Additional Info -->
+    <div class="section">
+      <h3>🏥 Hospital Information</h3>
+      <p>Working Hours: 8:00 AM – 8:00 PM</p>
+      <p>Emergency Services: Available 24/7</p>
+      <p>Facilities: ICU, Blood Bank, Ambulance</p>
+    </div>
+
+    <!-- Google Map -->
+    <div class="section">
+      <h3>📍 Location Map</h3>
+      <iframe src="https://maps.google.com/maps?q=Kochi%20hospital&t=&z=13&ie=UTF8&iwloc=&output=embed">
+      </iframe>
+    </div>
+
+    <!-- Buttons -->
+    <button class="btn" onclick="goInPerson()">Donate In Person</button>
+    <button class="btn" onclick="goHome()">Come Home & Collect</button>
+
+  </div>
+
+  <script>
+    const data = JSON.parse(localStorage.getItem("hospital"));
+
+    document.getElementById("name").innerText = data.name;
+    document.getElementById("location").innerHTML = "📍 " + data.location;
+    document.getElementById("contact").innerHTML = "📞 <b>" + data.contact + "</b>";
+
+    function goInPerson() {
+      window.location.href = "inpearson.html";
+    }
+
+    function goHome() {
+      window.location.href = "homecollect.html";
+    }
+  </script>
+
+</body>
+
+</html>
